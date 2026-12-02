@@ -36,6 +36,8 @@
     <section class="workspace">
         <div class="camera-panel">
             <video id="camera" autoplay playsinline muted></video>
+            <canvas id="poseCanvas"></canvas>
+<div id="trackingBadge">AI INITIALISING</div>
 
             <div id="placeholder">
                 <div class="camera-icon">◎</div>
@@ -70,7 +72,7 @@
         </article>
         <article>
             <p>BODY TRACKING</p>
-            <h2>Pending</h2>
+          <h2 id="trackingStatus">Offline</h2>
         </article>
         <article>
             <p>SESSION TIME</p>
@@ -79,6 +81,6 @@
     </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
 <script src="script.js"></script>
-</body>
-</html>
