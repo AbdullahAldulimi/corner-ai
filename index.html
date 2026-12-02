@@ -1,1 +1,84 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORNER AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<aside class="sidebar">
+    <h1>CORNER<span>AI</span></h1>
+    <p class="subtitle">INTELLIGENT TRAINING</p>
+
+    <nav>
+        <a class="active">Live Training</a>
+        <a>Performance</a>
+        <a>Training History</a>
+        <a>Settings</a>
+    </nav>
+
+    <div class="version">CORNER AI · V1.0</div>
+</aside>
+
+<main>
+    <header>
+        <div>
+            <p class="eyebrow">TRAINING STUDIO</p>
+            <h2>Live Training</h2>
+            <p class="subtitle">Your personal fitness studio.</p>
+        </div>
+        <div id="status">● STANDBY</div>
+    </header>
+
+    <section class="workspace">
+        <div class="camera-panel">
+            <video id="camera" autoplay playsinline muted></video>
+
+            <div id="placeholder">
+                <div class="camera-icon">◎</div>
+                <h2>Camera offline</h2>
+                <p>Enable your camera to begin.</p>
+                <button onclick="enableCamera()">Enable Camera</button>
+            </div>
+
+            <div class="camera-label">LIVE VIEW</div>
+        </div>
+
+        <div class="session-panel">
+            <p class="eyebrow">SESSION TIMER</p>
+            <div id="timer">03:00</div>
+            <p class="subtitle">Fitness round</p>
+
+            <button onclick="startSession()">Start Session</button>
+            <button class="secondary" onclick="stopSession()">End Session</button>
+
+            <div class="coach">
+                <p class="eyebrow">VOICE COACH</p>
+                <h3>Ready when you are</h3>
+                <p id="feedback">Enable your camera and start a session.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats">
+        <article>
+            <p>CAMERA STATUS</p>
+            <h2 id="cameraStatus">Offline</h2>
+        </article>
+        <article>
+            <p>BODY TRACKING</p>
+            <h2>Pending</h2>
+        </article>
+        <article>
+            <p>SESSION TIME</p>
+            <h2 id="elapsed">00:00</h2>
+        </article>
+    </section>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
