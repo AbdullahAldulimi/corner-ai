@@ -2,85 +2,1269 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CORNER AI</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-<aside class="sidebar">
-    <h1>CORNER<span>AI</span></h1>
-    <p class="subtitle">INTELLIGENT TRAINING</p>
-
-    <nav>
-        <a class="active">Live Training</a>
-        <a>Performance</a>
-        <a>Training History</a>
-        <a>Settings</a>
-    </nav>
-
-    <div class="version">CORNER AI · V1.0</div>
-</aside>
-
-<main>
-    <header>
-        <div>
-            <p class="eyebrow">TRAINING STUDIO</p>
-            <h2>Live Training</h2>
-            <p class="subtitle">Your personal fitness studio.</p>
-        </div>
-        <div id="status">● STANDBY</div>
-    </header>
-
-    <section class="workspace">
-        <div class="camera-panel">
-            <video id="camera" autoplay playsinline muted></video>
-            <canvas id="poseCanvas"></canvas>
-<div id="trackingBadge">AI INITIALISING</div>
-
-            <div id="placeholder">
-                <div class="camera-icon">◎</div>
-                <h2>Camera offline</h2>
-                <p>Enable your camera to begin.</p>
-                <button onclick="enableCamera()">Enable Camera</button>
-            </div>
-
-            <div class="camera-label">LIVE VIEW</div>
-        </div>
-
-        <div class="session-panel">
-            <p class="eyebrow">SESSION TIMER</p>
-            <div id="timer">03:00</div>
-            <p class="subtitle">Fitness round</p>
-
-            <button onclick="startSession()">Start Session</button>
-            <button class="secondary" onclick="stopSession()">End Session</button>
-
-            <div class="coach">
-                <p class="eyebrow">VOICE COACH</p>
-                <h3>Ready when you are</h3>
-                <p id="feedback">Enable your camera and start a session.</p>
-            </div>
-        </div>
-    </section>
-
-    <section class="stats">
-        <article>
-            <p>CAMERA STATUS</p>
-            <h2 id="cameraStatus">Offline</h2>
-        </article>
-        <article>
-            <p>BODY TRACKING</p>
-          <h2 id="trackingStatus">Offline</h2>
-        </article>
-        <article>
-            <p>SESSION TIME</p>
-            <h2 id="elapsed">00:00</h2>
-        </article>
-    </section>
-</main>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CORNER AI — Training Studio</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
-<script src="script.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #09090b;
+    --panel: #121215;
+    --border: #27272c;
+    --red: #ef3838;
+    --muted: #888891;
+    --green: #36ef9a;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: white;
+    font-family: -apple-system, BlinkMacSystemFont,
+                 "Segoe UI", sans-serif;
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.sidebar {
+    position: fixed;
+    width: 230px;
+    height: 100vh;
+    background: #0d0d10;
+    border-right: 1px solid var(--border);
+    padding: 30px 20px;
+}
+
+.logo {
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: -2px;
+}
+
+.logo span {
+    color: var(--red);
+}
+
+.small {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+}
+
+nav {
+    margin-top: 45px;
+    display: grid;
+    gap: 8px;
+}
+
+nav button {
+    text-align: left;
+    padding: 15px;
+    color: var(--muted);
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+}
+
+nav button:hover,
+nav button.active {
+    background: #251619;
+    color: white;
+}
+
+main {
+    margin-left: 230px;
+    padding: 32px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+}
+
+h1 {
+    font-size: 32px;
+    letter-spacing: -1px;
+    margin: 8px 0;
+}
+
+h2 {
+    letter-spacing: -0.6px;
+}
+
+p {
+    color: var(--muted);
+}
+
+.status {
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 11px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 18px;
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+}
+
+.camera {
+    position: relative;
+    min-height: 430px;
+    background: #050506;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+}
+
+video, #overlay {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scaleX(-1);
+}
+
+#overlay {
+    pointer-events: none;
+}
+
+#placeholder {
+    z-index: 2;
+    text-align: center;
+    padding: 25px;
+}
+
+.camera-icon {
+    font-size: 55px;
+    color: var(--red);
+}
+
+.badge {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: #101014dd;
+    border: 1px solid #303036;
+    padding: 10px;
+    border-radius: 7px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    z-index: 3;
+}
+
+.primary, .secondary {
+    width: 100%;
+    padding: 14px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-weight: 700;
+    color: white;
+}
+
+.primary {
+    background: var(--red);
+    border: none;
+}
+
+.secondary {
+    background: #1c1c21;
+    border: 1px solid var(--border);
+}
+
+button:hover {
+    filter: brightness(1.15);
+}
+
+#timer {
+    font-size: 65px;
+    font-weight: 800;
+    letter-spacing: -4px;
+    font-variant-numeric: tabular-nums;
+    margin: 15px 0;
+}
+
+select {
+    background: #1c1c21;
+    border: 1px solid var(--border);
+    color: white;
+    padding: 12px;
+    border-radius: 8px;
+    width: 100%;
+}
+
+.coach {
+    margin-top: 25px;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+}
+
+.coach p {
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-top: 18px;
+}
+
+.stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.stat strong {
+    display: block;
+    font-size: 30px;
+    margin-top: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.lower {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 18px;
+}
+
+#reactionTarget {
+    height: 180px;
+    width: 100%;
+    background: #242429;
+    color: white;
+    border: 1px solid #34343a;
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+#reactionTarget.waiting {
+    background: #682727;
+}
+
+#reactionTarget.ready {
+    background: #16834c;
+}
+
+.trainer {
+    height: 230px;
+    display: grid;
+    place-items: center;
+    background: #09090c;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.trainer svg {
+    height: 210px;
+}
+
+#trainerBody {
+    transform-origin: center;
+    animation: breathing 4s ease-in-out infinite;
+}
+
+@keyframes breathing {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-3px);
+    }
+}
+
+.history-item {
+    padding: 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.setting {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--red);
+}
+
+.mobile-nav {
+    display: none;
+}
+
+@media(max-width: 950px) {
+    .sidebar {
+        display: none;
+    }
+
+    main {
+        margin: 0;
+        padding: 18px;
+        padding-bottom: 100px;
+    }
+
+    .workspace, .lower {
+        grid-template-columns: 1fr;
+    }
+
+    .stats {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .camera {
+        min-height: 320px;
+    }
+
+    .mobile-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-around;
+        background: #111114;
+        border-top: 1px solid var(--border);
+        padding: 12px 5px;
+        z-index: 20;
+    }
+
+    .mobile-nav button {
+        color: white;
+        background: transparent;
+        border: none;
+        font-size: 12px;
+        padding: 10px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+    <div class="logo">CORNER<span>AI</span></div>
+    <p class="small">INTELLIGENT TRAINING</p>
+
+    <nav>
+        <button class="active" onclick="showPage('training')">
+            Live Training
+        </button>
+
+        <button onclick="showPage('performance')">
+            Performance
+        </button>
+
+        <button onclick="showPage('history')">
+            Training History
+        </button>
+
+        <button onclick="showPage('settings')">
+            Settings
+        </button>
+    </nav>
+
+    <p class="small" style="margin-top:50px">
+        VERSION 2.0
+    </p>
+</aside>
+
+<main>
+
+<header>
+    <div>
+        <div class="small">CORNER AI / STUDIO</div>
+        <h1 id="pageTitle">Live Training</h1>
+    </div>
+
+    <div class="status" id="systemStatus">
+        ● STANDBY
+    </div>
+</header>
+
+<!-- TRAINING PAGE -->
+
+<section id="training" class="page active">
+
+<div class="workspace">
+
+    <div class="camera">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="overlay"></canvas>
+
+        <div class="badge" id="trackingBadge">
+            CAMERA OFFLINE
+        </div>
+
+        <div id="placeholder">
+            <div class="camera-icon">◎</div>
+            <h2>Connect your camera</h2>
+            <p>Enable live AI body tracking.</p>
+
+            <button class="primary" onclick="enableCamera()">
+                Enable Camera
+            </button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="small">SESSION CONTROL</div>
+
+        <div id="timer">03:00</div>
+
+        <select id="duration" onchange="changeDuration()">
+            <option value="60">1 minute</option>
+            <option value="120">2 minutes</option>
+            <option value="180" selected>3 minutes</option>
+            <option value="300">5 minutes</option>
+        </select>
+
+        <button class="primary" onclick="startSession()">
+            Start Session
+        </button>
+
+        <button class="secondary" onclick="stopSession()">
+            End Session
+        </button>
+
+        <button class="secondary" onclick="disableCamera()">
+            Disable Camera
+        </button>
+
+        <div class="coach">
+            <div class="small">AI VOICE COACH</div>
+            <h3>Training Assistant</h3>
+            <p id="feedback">
+                Your training studio is ready.
+            </p>
+        </div>
+    </div>
+
+</div>
+
+<div class="stats">
+
+    <div class="stat">
+        <div class="small">BODY TRACKING</div>
+        <strong id="tracking">Offline</strong>
+    </div>
+
+    <div class="stat">
+        <div class="small">CONFIDENCE</div>
+        <strong id="confidence">0%</strong>
+    </div>
+
+    <div class="stat">
+        <div class="small">MOVEMENTS</div>
+        <strong id="movements">0</strong>
+    </div>
+
+    <div class="stat">
+        <div class="small">REACTION</div>
+        <strong id="reaction">--</strong>
+    </div>
+
+</div>
+
+<div class="lower">
+
+    <div class="panel">
+        <div class="small">VIRTUAL ASSISTANT</div>
+        <h2>Virtual Trainer</h2>
+
+        <div class="trainer">
+
+            <svg viewBox="0 0 200 240">
+                <g id="trainerBody"
+                   stroke="#e4e4e7"
+                   stroke-width="12"
+                   stroke-linecap="round"
+                   fill="none">
+
+                    <circle cx="100" cy="35"
+                            r="20" fill="#303038"
+                            stroke-width="3"/>
+
+                    <path d="M100 58 L100 135"/>
+
+                    <path d="M100 72 L60 90 L50 132"/>
+                    <path d="M100 72 L140 90 L150 132"/>
+
+                    <path d="M100 135 L78 185 L70 222"/>
+                    <path d="M100 135 L122 185 L130 222"/>
+
+                </g>
+
+                <g fill="#ef3838">
+                    <circle cx="60" cy="90" r="6"/>
+                    <circle cx="140" cy="90" r="6"/>
+                    <circle cx="100" cy="135" r="6"/>
+                    <circle cx="78" cy="185" r="6"/>
+                    <circle cx="122" cy="185" r="6"/>
+                </g>
+            </svg>
+
+        </div>
+
+        <p>Animated breathing and recovery assistant.</p>
+
+        <button class="secondary"
+            onclick="speak('Relax your shoulders and breathe comfortably.')">
+            Start Breathing Guide
+        </button>
+    </div>
+
+    <div class="panel">
+        <div class="small">INTERACTIVE LAB</div>
+        <h2>Reaction Test</h2>
+
+        <button id="reactionTarget">
+            Start Test
+        </button>
+
+        <p id="reactionFeedback">
+            Tap when the target turns green.
+        </p>
+    </div>
+
+</div>
+
+</section>
+
+<!-- PERFORMANCE PAGE -->
+
+<section id="performance" class="page">
+
+    <div class="panel">
+        <div class="small">YOUR ANALYTICS</div>
+        <h2>Performance Overview</h2>
+
+        <div class="stats">
+
+            <div class="stat">
+                <div class="small">SESSIONS</div>
+                <strong id="totalSessions">0</strong>
+            </div>
+
+            <div class="stat">
+                <div class="small">TRAINING TIME</div>
+                <strong id="totalTime">0m</strong>
+            </div>
+
+            <div class="stat">
+                <div class="small">MOVEMENTS</div>
+                <strong id="totalMovements">0</strong>
+            </div>
+
+            <div class="stat">
+                <div class="small">BEST REACTION</div>
+                <strong id="bestReaction">--</strong>
+            </div>
+
+        </div>
+    </div>
+
+</section>
+
+<!-- HISTORY PAGE -->
+
+<section id="history" class="page">
+
+    <div class="panel">
+        <div class="small">SESSION RECORDS</div>
+        <h2>Training History</h2>
+
+        <div id="historyList">
+            <p>No completed sessions yet.</p>
+        </div>
+    </div>
+
+</section>
+
+<!-- SETTINGS PAGE -->
+
+<section id="settings" class="page">
+
+    <div class="panel">
+        <h2>Settings</h2>
+
+        <div class="setting">
+            <span>Voice coaching</span>
+            <input type="checkbox" id="voiceEnabled" checked>
+        </div>
+
+        <div class="setting">
+            <span>Skeleton overlay</span>
+            <input type="checkbox" id="skeletonEnabled" checked>
+        </div>
+
+        <div class="setting">
+            <span>Movement analytics</span>
+            <input type="checkbox" id="analyticsEnabled" checked>
+        </div>
+
+        <button class="secondary" onclick="clearHistory()">
+            Clear Training History
+        </button>
+    </div>
+
+</section>
+
+</main>
+
+<div class="mobile-nav">
+    <button onclick="showPage('training')">Training</button>
+    <button onclick="showPage('performance')">Stats</button>
+    <button onclick="showPage('history')">History</button>
+    <button onclick="showPage('settings')">Settings</button>
+</div>
+
+<script>
+
+// ELEMENTS
+
+const $ = id => document.getElementById(id);
+
+const video = $("video");
+const canvas = $("overlay");
+const ctx = canvas.getContext("2d");
+
+let stream = null;
+let tracking = false;
+let processing = false;
+let cameraGeneration = 0;
+let pose = null;
+
+let session = null;
+let sessionTimer = null;
+let movementCount = 0;
+let previousPosition = null;
+let lastMovement = 0;
+
+let reactionResults = [];
+let history = [];
+
+try {
+    history = JSON.parse(
+        localStorage.getItem("cornerHistory") || "[]"
+    );
+
+    reactionResults = JSON.parse(
+        localStorage.getItem("cornerReactions") || "[]"
+    );
+} catch (error) {
+    history = [];
+    reactionResults = [];
+}
+
+if (!Array.isArray(history)) history = [];
+if (!Array.isArray(reactionResults)) reactionResults = [];
+
+function saveData() {
+    try {
+        localStorage.setItem(
+            "cornerHistory", JSON.stringify(history)
+        );
+
+        localStorage.setItem(
+            "cornerReactions", JSON.stringify(reactionResults)
+        );
+    } catch (error) {
+        console.warn("Local storage unavailable.");
+    }
+}
+
+
+// NAVIGATION
+
+function showPage(page) {
+    document.querySelectorAll(".page").forEach(element => {
+        element.classList.remove("active");
+    });
+
+    $(page).classList.add("active");
+
+    const titles = {
+        training: "Live Training",
+        performance: "Performance",
+        history: "Training History",
+        settings: "Settings"
+    };
+
+    $("pageTitle").textContent = titles[page];
+
+    document.querySelectorAll("nav button").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.textContent.trim() === titles[page]
+        );
+    });
+
+    updatePerformance();
+    renderHistory();
+}
+
+
+// VOICE COACH
+
+function speak(message) {
+    $("feedback").textContent = message;
+
+    if (
+        $("voiceEnabled").checked &&
+        "speechSynthesis" in window
+    ) {
+        speechSynthesis.cancel();
+
+        const voice = new SpeechSynthesisUtterance(message);
+        voice.rate = 0.95;
+        voice.pitch = 1;
+
+        speechSynthesis.speak(voice);
+    }
+}
+
+
+// MEDIAPIPE ENGINE
+
+function initializePose() {
+    if (pose) return;
+
+    if (typeof Pose === "undefined") {
+        throw new Error("MediaPipe failed to load.");
+    }
+
+    pose = new Pose({
+        locateFile: file =>
+            "https://cdn.jsdelivr.net/npm/@mediapipe/pose/" + file
+    });
+
+    pose.setOptions({
+        modelComplexity: 1,
+        smoothLandmarks: true,
+        enableSegmentation: false,
+        minDetectionConfidence: 0.65,
+        minTrackingConfidence: 0.65
+    });
+
+    pose.onResults(results => {
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (!tracking) return;
+
+        if (!results.poseLandmarks) {
+            $("tracking").textContent = "Searching";
+            $("confidence").textContent = "0%";
+            $("trackingBadge").textContent = "SEARCHING FOR BODY";
+            $("trackingBadge").style.color = "#888";
+            previousPosition = null;
+            return;
+        }
+
+        const landmarks = results.poseLandmarks;
+
+        $("tracking").textContent = "Active";
+        $("trackingBadge").textContent = "● BODY DETECTED";
+        $("trackingBadge").style.color = "#36ef9a";
+
+        if ($("skeletonEnabled").checked) {
+
+            drawConnectors(
+                ctx,
+                landmarks,
+                POSE_CONNECTIONS,
+                {
+                    color: "#36ef9a",
+                    lineWidth: 3
+                }
+            );
+
+            drawLandmarks(
+                ctx,
+                landmarks,
+                {
+                    color: "#ffffff",
+                    fillColor: "#36ef9a",
+                    radius: 3,
+                    lineWidth: 1
+                }
+            );
+        }
+
+        analyzeMovement(landmarks);
+    });
+}
+
+
+// CAMERA
+
+async function enableCamera() {
+    if (stream) return;
+
+    const generation = ++cameraGeneration;
+
+    try {
+        initializePose();
+
+        const newStream =
+            await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "user",
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                },
+                audio: false
+            });
+
+        if (generation !== cameraGeneration) {
+            newStream.getTracks().forEach(track => track.stop());
+            return;
+        }
+
+        stream = newStream;
+        video.srcObject = stream;
+
+        await video.play();
+
+        if (generation !== cameraGeneration) return;
+
+        $("placeholder").style.display = "none";
+        $("systemStatus").textContent = "● CAMERA READY";
+        $("trackingBadge").textContent = "INITIALISING AI";
+
+        tracking = true;
+
+        speak("Camera connected. Body tracking is ready.");
+
+        trackBody(generation);
+
+    } catch (error) {
+        disableCamera();
+        speak("Camera unavailable. Check permissions and refresh.");
+        console.error(error);
+    }
+}
+
+async function trackBody(generation) {
+
+    if (!tracking || generation !== cameraGeneration) return;
+
+    if (!processing && video.readyState >= 2) {
+
+        processing = true;
+
+        try {
+
+            if (
+                canvas.width !== video.videoWidth ||
+                canvas.height !== video.videoHeight
+            ) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+            }
+
+            await pose.send({ image: video });
+
+        } catch (error) {
+            console.error(error);
+            $("trackingBadge").textContent = "TRACKING ERROR";
+            $("tracking").textContent = "Unavailable";
+            tracking = false;
+
+        } finally {
+            processing = false;
+        }
+    }
+
+    if (tracking && generation === cameraGeneration) {
+        requestAnimationFrame(() => trackBody(generation));
+    }
+}
+
+function disableCamera() {
+
+    cameraGeneration++;
+    tracking = false;
+    previousPosition = null;
+
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+
+    video.srcObject = null;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    $("placeholder").style.display = "block";
+    $("tracking").textContent = "Offline";
+    $("confidence").textContent = "0%";
+    $("trackingBadge").textContent = "CAMERA OFFLINE";
+    $("trackingBadge").style.color = "#888";
+    $("systemStatus").textContent = "● STANDBY";
+}
+
+
+// MOVEMENT ANALYTICS
+
+function analyzeMovement(landmarks) {
+
+    const points = [11, 12, 23, 24];
+
+    const confidence = points.reduce((sum, index) => {
+        return sum + (landmarks[index].visibility || 0);
+    }, 0) / points.length;
+
+    $("confidence").textContent =
+        Math.round(confidence * 100) + "%";
+
+    if (
+        confidence < 0.7 ||
+        !session ||
+        !$("analyticsEnabled").checked
+    ) {
+        previousPosition = null;
+        return;
+    }
+
+    const position = {
+        x: points.reduce((sum, index) =>
+            sum + landmarks[index].x, 0) / points.length,
+
+        y: points.reduce((sum, index) =>
+            sum + landmarks[index].y, 0) / points.length
+    };
+
+    if (!previousPosition) {
+        previousPosition = position;
+        return;
+    }
+
+    const distance = Math.hypot(
+        position.x - previousPosition.x,
+        position.y - previousPosition.y
+    );
+
+    const now = performance.now();
+
+    if (distance > 0.045 && now - lastMovement > 1000) {
+        movementCount++;
+        lastMovement = now;
+        previousPosition = position;
+
+        $("movements").textContent = movementCount;
+    }
+}
+
+
+// SESSION TIMER
+
+function formatTime(seconds) {
+
+    const minutes = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+
+    return String(minutes).padStart(2, "0") +
+           ":" +
+           String(secs).padStart(2, "0");
+}
+
+function changeDuration() {
+    if (session) return;
+
+    $("timer").textContent =
+        formatTime(Number($("duration").value));
+}
+
+function startSession() {
+
+    if (session) return;
+
+    movementCount = 0;
+    previousPosition = null;
+    lastMovement = 0;
+
+    $("movements").textContent = "0";
+
+    const duration = Number($("duration").value);
+
+    session = {
+        started: Date.now(),
+        duration: duration,
+        deadline: Date.now() + duration * 1000
+    };
+
+    $("duration").disabled = true;
+    $("systemStatus").textContent = "● SESSION ACTIVE";
+    $("timer").textContent = formatTime(duration);
+
+    speak("Session started. Keep a comfortable pace.");
+
+    let reminded = false;
+
+    sessionTimer = setInterval(() => {
+
+        if (!session) return;
+
+        const remaining = Math.max(
+            0,
+            Math.ceil((session.deadline - Date.now()) / 1000)
+        );
+
+        $("timer").textContent = formatTime(remaining);
+
+        if (remaining <= 0) {
+            stopSession();
+            return;
+        }
+
+        if (
+            remaining <= Math.floor(duration / 2) &&
+            !reminded
+        ) {
+            reminded = true;
+            speak("Remember to breathe. Rest whenever needed.");
+        }
+
+    }, 200);
+}
+
+function stopSession() {
+
+    if (!session) return;
+
+    clearInterval(sessionTimer);
+    sessionTimer = null;
+
+    const elapsed = Math.min(
+        session.duration,
+        Math.floor((Date.now() - session.started) / 1000)
+    );
+
+    history.unshift({
+        date: new Date().toLocaleString(),
+        duration: elapsed,
+        movements: movementCount
+    });
+
+    saveData();
+
+    session = null;
+    $("duration").disabled = false;
+
+    disableCamera();
+
+    speak("Session complete. Take some time to recover.");
+
+    updatePerformance();
+    renderHistory();
+}
+
+
+// REACTION TEST
+
+let reactionState = "idle";
+let reactionTimeout = null;
+let reactionStart = 0;
+
+const target = $("reactionTarget");
+
+target.addEventListener("click", () => {
+
+    if (reactionState === "idle") {
+
+        reactionState = "waiting";
+
+        target.className = "waiting";
+        target.textContent = "Wait...";
+
+        $("reactionFeedback").textContent =
+            "Wait for the green signal.";
+
+        reactionTimeout = setTimeout(() => {
+
+            reactionState = "ready";
+            target.className = "ready";
+            target.textContent = "TAP NOW";
+
+            reactionStart = performance.now();
+
+        }, 1500 + Math.random() * 3500);
+
+    } else if (reactionState === "waiting") {
+
+        clearTimeout(reactionTimeout);
+
+        reactionState = "idle";
+        target.className = "";
+        target.textContent = "Try Again";
+
+        $("reactionFeedback").textContent = "Too early.";
+
+    } else {
+
+        const result = Math.round(
+            performance.now() - reactionStart
+        );
+
+        reactionResults.push(result);
+
+        $("reaction").textContent = result + "ms";
+
+        $("reactionFeedback").textContent =
+            "Your reaction time: " + result + " ms";
+
+        reactionState = "idle";
+        target.className = "";
+        target.textContent = "Test Again";
+
+        saveData();
+        updatePerformance();
+    }
+});
+
+
+// PERFORMANCE
+
+function updatePerformance() {
+
+    $("totalSessions").textContent = history.length;
+
+    const seconds = history.reduce(
+        (sum, item) => sum + Number(item.duration || 0), 0
+    );
+
+    $("totalTime").textContent =
+        Math.round(seconds / 60) + "m";
+
+    $("totalMovements").textContent = history.reduce(
+        (sum, item) => sum + Number(item.movements || 0), 0
+    );
+
+    $("bestReaction").textContent = reactionResults.length
+        ? Math.min(...reactionResults) + "ms"
+        : "--";
+}
+
+
+// HISTORY
+
+function renderHistory() {
+
+    const list = $("historyList");
+
+    list.replaceChildren();
+
+    if (!history.length) {
+        const message = document.createElement("p");
+        message.textContent = "No completed sessions yet.";
+        list.appendChild(message);
+        return;
+    }
+
+    history.forEach(item => {
+
+        const row = document.createElement("div");
+        row.className = "history-item";
+
+        const left = document.createElement("div");
+
+        const title = document.createElement("strong");
+        title.textContent = "Training Session";
+
+        const date = document.createElement("p");
+        date.textContent = item.date;
+
+        left.append(title, date);
+
+        const right = document.createElement("div");
+
+        const time = document.createElement("strong");
+        time.textContent = formatTime(item.duration);
+
+        const movements = document.createElement("p");
+        movements.textContent = item.movements + " movements";
+
+        right.append(time, movements);
+
+        row.append(left, right);
+        list.appendChild(row);
+    });
+}
+
+function clearHistory() {
+
+    if (!confirm("Delete all saved training records?")) return;
+
+    history = [];
+    reactionResults = [];
+
+    $("reaction").textContent = "--";
+
+    saveData();
+    updatePerformance();
+    renderHistory();
+}
+
+window.addEventListener("pagehide", () => {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+    }
+});
+
+updatePerformance();
+renderHistory();
+
+</script>
+
+</body>
+</html>
